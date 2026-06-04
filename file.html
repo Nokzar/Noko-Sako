@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Just a tiny question</title>
+  <style>
+    :root{
+      --bg:#fff7fb; --card:#fff; --text:#222; --muted:#555;
+      --yes:#ff2d6b; --shadow:0 10px 30px rgba(240, 46, 170, .15);
+      --dark:#222;
+    }
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display:grid; place-items:center; min-height:100svh; background:var(--bg);
+    }
+    .card{
+      background:var(--card); max-width:620px; width:clamp(300px, 92vw, 620px);
+      margin:16px; padding:28px; border-radius:16px; box-shadow:var(--shadow); text-align:center;
+    }
+    h1{ margin:0 0 10px; font-size:28px; }
+    p{ margin:6px 0 18px; color:var(--muted); }
+    .buttons{ display:flex; gap:12px; justify-content:center; position:relative; flex-wrap:wrap; }
+    button{
+      border:none; border-radius:999px; padding:12px 20px; font-size:16px; cursor:pointer;
+      transition: transform .12s ease, box-shadow .15s ease, background .2s, color .2s;
+    }
+    .yes{ background:var(--yes); color:#fff; box-shadow:0 6px 16px rgba(255,45,107,.3); }
+    .yes:hover{ transform: translateY(-1px); box-shadow:0 10px 22px rgba(255,45,107,.35); }
+    .no{ background:#eee; color:#333; position:relative; }
+    .section{ margin-top:16px; }
+    .hidden{ display:none !important; }
+
+    /* Date picker area */
+    .picker{
+      display:grid; gap:10px; justify-items:center; margin-top:8px;
+    }
+    .picker label{ color:var(--muted); font-weight:600; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+    input[type="date"], input[type="time"]{
+      padding:10px 12px; border:1px solid #ddd; border-radius:10px; font-size:16px;
+    }
+    .confirm{
+      margin-top:6px; background:var(--dark); color:#fff;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+    .confirm:disabled{ opacity:.6; cursor:not-allowed; }
+
+    .response{ margin-top:18px; font-weight:600; }
+    .final{
+      font-size:18px; color:#222; margin-top:14px;
+    }
+    .note{ font-size:14px; color:#666; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <main class="card" role="dialog" aria-labelledby="ask">
+    <h1 id="ask">Hey [Her Name] ✨</h1>
+    <p>Would you go on a date with me?</p>
+
+    <div class="buttons">
+      <button class="yes" id="yes">Yes 💞</button>
+      <button class="no" id="no">No</button>
+    </div>
+
+    <!-- Playful/clear responses -->
+    <p id="resp" class="response hidden" aria-live="polite"></p>
+
+    <!-- Date/time picker shown after Yes -->
+    <section id="when" class="section hidden" aria-live="polite">
+      <div class="picker" role="group" aria-labelledby="whenLabel">
+        <label id="whenLabel">Choose a date and time that suits you</label>
+        <div class="row">
+          <input id="date" type="date" aria-label="Pick a date">
+          <input id="time" type="time" aria-label="Pick a time" step="900">
+        </div>
+        <button id="confirm" class="confirm" disabled>Lock it in 💌</button>
+        <p class="note">I’ll send details once you pick. Can’t wait!</p>
+      </div>
+    </section>
+
+    <!-- Final confirmation -->
+    <section id="final" class="section hidden">
+      <p class="final" id="finalMsg"></p>
+    </section>
+  </main>
+
+  <script>
+    // Personalize: optional pre-filled suggestion
+    const suggestedTimeslot = ""; // e.g., "Friday 7:00 PM"
+
+    const yes = document.getElementById('yes');
+    const no = document.getElementById('no');
+    const resp = document.getElementById('resp');
+    const when = document.getElementById('when');
+    const dateInput = document.getElementById('date');
+    const timeInput = document.getElementById('time');
+    const confirmBtn = document.getElementById('confirm');
+    const final = document.getElementById('final');
+    const finalMsg = document.getElementById('finalMsg');
+
+    // Set min selectable date to 26 June 2026
+    dateInput.min = "2026-06-26";
+
+    // If you also want to prevent keyboard typing earlier dates in some browsers, enforce on change:
+    dateInput.addEventListener('input', () => {
+      if (dateInput.value && dateInput.value < dateInput.min) {
+        dateInput.value = dateInput.min;
+      }
+    });
+
+    yes.addEventListener('click', () => {
+      resp.textContent = suggestedTimeslot
+        ? `Amazing! How about ${suggestedTimeslot}? Or pick what suits you below.`
+        : "Amazing! Pick a date and time that suits you ↓";
+      resp.classList.remove('hidden');
+      when.classList.remove('hidden');
+      dateInput.focus({ preventScroll: true });
+    });
+
+    // Playful "No" nudge a few times, then allow normal clicks
+    let nudgesLeft = 3; // change this number if you want more/less nudges
+    no.addEventListener('mouseenter', () => {
+      if (nudgesLeft <= 0) return;
+      nudgesLeft--;
+
+      const dx = (Math.random() * 120 + 40) * (Math.random() < 0.5 ? -1 : 1);
+      const dy = (Math.random() * 40 + 16) * (Math.random() < 0.5 ? -1 : 1);
+      no.style.transition = 'transform .15s ease';
+      no.style.transform = `translate(${dx}px, ${dy}px)`;
+      setTimeout(() => { no.style.transform = 'translate(0,0)'; }, 800);
+    });
+
+    no.addEventListener('click', () => {
+      if (nudgesLeft > 0) {
+        // If it's still in playful phase, ignore the click once or twice
+        nudgesLeft--;
+        return;
+      }
+      resp.textContent = "No worries — thanks for being honest. You’re awesome either way 🌼";
+      resp.classList.remove('hidden');
+      when.classList.add('hidden');
+      final.classList.add('hidden');
+    });
+
+    // Enable confirm button only when both date and time chosen
+    function toggleConfirm() {
+      confirmBtn.disabled = !(dateInput.value && timeInput.value);
+    }
+    dateInput.addEventListener('change', toggleConfirm);
+    timeInput.addEventListener('change', toggleConfirm);
+
+    confirmBtn.addEventListener('click', () => {
+      if (!(dateInput.value && timeInput.value)) return;
+
+      const pickedDate = new Date(`${dateInput.value}T${timeInput.value}`);
+      const optsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const optsTime = { hour: '2-digit', minute: '2-digit' };
+
+      const niceDate = pickedDate.toLocaleDateString(undefined, optsDate);
+      const niceTime = pickedDate.toLocaleTimeString([], optsTime);
+
+      // Romantic, polished message (your requested wording, refined)
+      finalMsg.textContent =
+        `Perfect — it’s a date. All you have to do is look radiant and wear your beautiful smile; I’ll come pick you up. See you on ${niceDate} at ${niceTime}. 💐`;
+      final.classList.remove('hidden');
+
+      // Optional: hide picker after confirm
+      when.classList.add('hidden');
+
+      // Optional: scroll into view
+      final.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  </script>
+</body>
+</html>
